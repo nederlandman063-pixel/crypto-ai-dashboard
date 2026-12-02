@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-11-30T23:08:29.090730+00:00",
+  "updated_at": "2026-12-02T07:35:22.591961+00:00",
   "orders": [
     {
       "id": "btc-limit-buy-84280",
@@ -74,9 +74,9 @@
     }
   ],
   "execution": {
-    "last_success_at": "2026-11-30T23:08:29.090730+00:00",
-    "last_report_day": 70,
-    "last_snapshot_at": "2026-11-30T23:07:47.769379+00:00",
+    "last_success_at": "2026-12-02T07:35:22.591961+00:00",
+    "last_report_day": 71,
+    "last_snapshot_at": "2026-12-02T07:34:22.179131+00:00",
     "model": "gemini-3.8-flash",
     "orders_executed_by_pipeline": false
   }

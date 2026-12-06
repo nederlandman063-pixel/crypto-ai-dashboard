@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "strategy_version": "paper-v1",
+  "mode": "shadow",
+  "base_asset": "USDT",
+  "starting_capital": "100000.00",
+  "allowed_symbols": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "SOLUSDT",
+    "BNBUSDT",
+    "XRPUSDT",
+    "ADAUSDT",
+    "DOGEUSDT",
+    "LINKUSDT"
+  ],
+  "risk": {
+    "max_new_position_nav_ratio": "0.10",
+    "max_asset_nav_ratio": "0.25",
+    "max_crypto_nav_ratio": "0.70",
+    "min_cash_nav_ratio": "0.30",
+    "max_daily_loss_nav_ratio": "0.02",
+    "max_drawdown_ratio": "0.10"
+  },
+  "execution": {
+    "fee_rate": "0.001",
+    "market_slippage_rate": "0.0005"
+  },
+  "kill_switch": false
+}

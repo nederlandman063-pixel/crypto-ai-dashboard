@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "account_id": "paper-main",
+  "base_asset": "USDT",
+  "strategy_version": "paper-v1",
+  "created_at": "2026-12-06T00:00:00+00:00",
+  "events": [
+    {
+      "event_id": "paper-main-opening-balance",
+      "event_type": "deposit",
+      "timestamp": "2026-12-06T00:00:00+00:00",
+      "asset": "USDT",
+      "amount": "100000.00",
+      "reference_id": "paper-v1-bootstrap"
+    }
+  ],
+  "orders": [],
+  "decisions": []
+}

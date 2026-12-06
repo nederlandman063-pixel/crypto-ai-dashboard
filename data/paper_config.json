@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "strategy_version": "paper-v1",
-  "mode": "shadow",
+  "mode": "paper",
   "base_asset": "USDT",
   "starting_capital": "100000.00",
   "allowed_symbols": [

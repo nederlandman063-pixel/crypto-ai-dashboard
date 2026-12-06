@@ -103,6 +103,15 @@
     .metric { min-width: 0; padding: 1rem; border-radius: .85rem; }
     .metric-value { margin-top: .35rem; font: 700 clamp(1.15rem, 2vw, 1.5rem) "Share Tech Mono", monospace; overflow-wrap: anywhere; }
     .metric-note { margin-top: .32rem; color: #64748b; font-size: .72rem; line-height: 1.35; }
+    .paper-panel { margin-top: 1rem; padding: 1.2rem; }
+    .paper-head { display: flex; justify-content: space-between; align-items: start; gap: 1rem; flex-wrap: wrap; }
+    .paper-head h3 { margin: .25rem 0; font-size: 1.25rem; }
+    .paper-tag { border: 1px solid rgba(52,211,153,.42); border-radius: .4rem; padding: .25rem .5rem; color: #6ee7b7; font: .7rem "Share Tech Mono", monospace; }
+    .paper-grid { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: .7rem; margin-top: 1rem; }
+    .paper-cell { padding: .8rem; border: 1px solid rgba(148,163,184,.14); border-radius: .65rem; background: rgba(3,7,18,.38); }
+    .paper-cell strong { display: block; margin-top: .3rem; font: 700 1rem "Share Tech Mono", monospace; }
+    .paper-list { margin: .9rem 0 0; padding: 0; list-style: none; color: #cbd5e1; font-size: .8rem; }
+    .paper-list li { padding: .45rem 0; border-top: 1px solid rgba(148,163,184,.1); }
     .dashboard-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(18rem, 1fr); gap: 1rem; margin-top: 1rem; }
     .panel { min-width: 0; border-radius: 1rem; padding: 1.25rem; }
     .panel-title { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin: 0 0 1rem; }
@@ -207,6 +216,7 @@
     ::-webkit-scrollbar-track { background: rgba(3,7,18,.72); }
     ::-webkit-scrollbar-thumb { border-radius: 999px; background: rgba(0,243,255,.35); }
     @media (max-width: 1024px) {
+      .paper-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
       .ticker { display: none; }
       .metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); }
       .dashboard-grid { grid-template-columns: 1fr; }
@@ -293,6 +303,20 @@
           <article class="metric glass-card"><div class="eyebrow">BTC доминирование</div><div id="btc-dominance" class="metric-value">Нет данных</div><div class="metric-note">Цикл <span id="current-day">—</span></div></article>
         </section>
 
+        <section class="paper-panel glass rounded-2xl" aria-label="Виртуальный торговый счёт" data-testid="paper-panel">
+          <div class="paper-head"><div><span class="eyebrow">Отдельный виртуальный счёт</span><h3>Paper trading · реальные цены</h3></div><span id="paper-mode" class="paper-tag">PAPER</span></div>
+          <p class="metric-note">Виртуальные сделки и баланс. Данные обновляются ежедневным торговым циклом.</p>
+          <div class="paper-grid">
+            <div class="paper-cell"><span class="eyebrow">Стоимость счёта</span><strong id="paper-nav">Загрузка…</strong></div>
+            <div class="paper-cell"><span class="eyebrow">Свободные USDT</span><strong id="paper-cash">Загрузка…</strong></div>
+            <div class="paper-cell"><span class="eyebrow">Реализованный PnL</span><strong id="paper-realized">Загрузка…</strong></div>
+            <div class="paper-cell"><span class="eyebrow">Нереализованный PnL</span><strong id="paper-unrealized">Загрузка…</strong></div>
+          </div>
+          <ul id="paper-positions" class="paper-list"><li>Позиции загружаются…</li></ul>
+          <div id="paper-activity" class="metric-note">История решений загружается…</div>
+          <div class="chart-wrap compact" style="margin-top:1rem"><canvas id="paperNavChart" aria-label="График стоимости виртуального счёта" role="img"></canvas><div id="paper-chart-fallback" class="chart-fallback" hidden>История виртуального счёта пока не накоплена.</div></div>
+        </section>
+
         <section class="dashboard-grid">
           <article id="performance-panel" class="panel glass" data-testid="performance-panel">
             <div class="panel-title"><div class="flex items-center gap-2"><span class="spark"></span><h3>Динамика отслеживаемого портфеля</h3></div><span id="performance-range" class="eyebrow">Архив</span></div>
@@ -370,7 +394,7 @@
     const decimal = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 4 });
     const compactMoney = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', notation: 'compact', maximumFractionDigits: 1 });
     const palette = ['#f59e0b', '#34d399', '#3b82f6', '#00f3ff', '#a855f7', '#ff00ea', '#fb7185', '#94a3b8'];
-    const state = { reports: [], filtered: [], selected: null, initialCapital: null, performanceChart: null, allocationChart: null, reportMarketChart: null, reportOiChart: null };
+    const state = { reports: [], filtered: [], selected: null, initialCapital: null, performanceChart: null, allocationChart: null, reportMarketChart: null, reportOiChart: null, paperChart: null };
 
     function isFiniteNumber(value) { return value !== null && value !== '' && Number.isFinite(Number(value)); }
     function formatMoney(value) { return isFiniteNumber(value) ? money.format(Number(value)) : 'Нет данных'; }
@@ -406,7 +430,7 @@
       requestAnimationFrame(() => active.classList.add('view-enter'));
       if (focusHeading && analytics) $('report-title').focus?.();
       window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-      requestAnimationFrame(() => { state.performanceChart?.resize(); state.allocationChart?.resize(); state.reportMarketChart?.resize(); state.reportOiChart?.resize(); });
+      requestAnimationFrame(() => { state.performanceChart?.resize(); state.allocationChart?.resize(); state.reportMarketChart?.resize(); state.reportOiChart?.resize(); state.paperChart?.resize(); });
     }
 
     function renderMetrics(report) {
@@ -434,6 +458,42 @@
       $('hero-badge').textContent = report?.day == null ? 'СВЕЖИЙ ОБЗОР: НЕДОСТУПЕН' : `СВЕЖИЙ ОБЗОР: ДЕНЬ ${report.day} · ${formatDate(report.date)}`;
       $('hero-title').textContent = report?.title || 'Аналитический обзор недоступен';
       $('hero-copy').textContent = report?.content ? 'Полная проверяемая Markdown-сводка, рыночный снимок и история показателей доступны в архиве.' : 'Для этой записи нет текста отчета.';
+    }
+
+    async function loadPaperAccount() {
+      try {
+        const response = await fetch('./data/paper_snapshot.json?v=' + Date.now());
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const paper = await response.json();
+        $('paper-mode').textContent = paper.mode === 'paper' ? 'PAPER · АВТО' : 'SHADOW';
+        $('paper-nav').textContent = formatMoney(paper.nav);
+        $('paper-cash').textContent = formatMoney(paper.cash);
+        $('paper-realized').textContent = formatMoney(paper.realized_pnl);
+        $('paper-unrealized').textContent = formatMoney(paper.unrealized_pnl);
+        const positions = $('paper-positions'); positions.replaceChildren();
+        if (!paper.positions?.length) positions.append(node('li', '', 'Открытых позиций пока нет.'));
+        else paper.positions.forEach((position) => positions.append(node('li', '',
+          `${position.asset}: ${decimal.format(Number(position.quantity))} · средняя ${formatMoney(position.average_cost)} · оценка ${formatMoney(position.value)}`)));
+        const last = paper.decisions?.at(-1);
+        const fills = (paper.orders || []).filter((order) => order.status === 'filled').length;
+        $('paper-activity').textContent = last
+          ? `Последнее решение ${last.cycle_date}: ${last.proposal.action} · ${last.status}. Исполненных виртуальных заявок: ${fills}.`
+          : 'Стартовый виртуальный счёт. Первое решение появится после ежедневного цикла.';
+        const points = (paper.nav_history || []).filter((point) => isFiniteNumber(point.nav));
+        const canvas = $('paperNavChart'); const fallback = $('paper-chart-fallback');
+        if (!window.Chart || points.length < 2) {
+          canvas.hidden = true; fallback.hidden = false;
+          fallback.textContent = window.Chart ? 'График появится после двух торговых циклов.' : 'Chart.js недоступен.';
+        } else {
+          canvas.hidden = false; fallback.hidden = true;
+          state.paperChart?.destroy();
+          state.paperChart = new Chart(canvas, { type: 'line',
+            data: { labels: points.map((point) => point.date), datasets: [{ label: 'NAV · USDT', data: points.map((point) => Number(point.nav)), borderColor: '#6ee7b7', backgroundColor: 'rgba(52,211,153,.10)', fill: true, tension: .2 }] },
+            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: '#cbd5e1' } } }, scales: { x: { ticks: { color: '#94a3b8' } }, y: { ticks: { color: '#94a3b8', callback: (value) => compactMoney.format(value) } } } } });
+        }
+      } catch (error) {
+        $('paper-activity').textContent = `Данные виртуального счёта недоступны: ${error.message}`;
+      }
     }
 
     function renderHoldings(report) {
@@ -808,7 +868,7 @@
       if (state.reportMarketChart) { state.reportMarketChart.options.animation = false; paused ? state.reportMarketChart.stop() : state.reportMarketChart.resize(); }
       if (state.reportOiChart) { state.reportOiChart.options.animation = false; paused ? state.reportOiChart.stop() : state.reportOiChart.resize(); }
     });
-    startScene(); loadReports();
+    startScene(); loadReports(); loadPaperAccount();
   </script>
 </body>
 </html>

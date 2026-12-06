@@ -304,8 +304,13 @@ def process_candle(
     fee_rate, slippage_rate = _execution_config(config)
     updated = _copy(document)
 
-    for order in updated["orders"]:
+    for order_id in [item["order_id"] for item in updated["orders"]]:
+        order = next(item for item in updated["orders"] if item["order_id"] == order_id)
         if order.get("status") != OPEN_STATUS or order.get("symbol") != symbol:
+            continue
+        # The candle's open time must be after order creation. Otherwise its
+        # high/low may have occurred before the order existed.
+        if candle_time <= _parse_timestamp(order["created_at"], "created_at"):
             continue
         expires_at = order.get("expires_at")
         if expires_at is not None and _parse_timestamp(expires_at, "expires_at") <= candle_time:
@@ -328,6 +333,13 @@ def process_candle(
             continue
         quantity = decimal_value(order["quantity"], "order quantity")
         fee = quantity * price * fee_rate
+        # A buy stop can gap past its reserved trigger. Reject a fill rather
+        # than spending funds reserved by another order.
+        free_cash, _ = available_resources(updated)
+        own_reserve = decimal_value(order["reserved_usdt"], "reserved_usdt")
+        if order["side"] == "buy" and quantity * price + fee > free_cash + own_reserve:
+            _transition_order(updated, order, status="rejected", timestamp=timestamp, reason="insufficient_cash_after_gap")
+            continue
         fill_id = f"fill:{order['order_id']}:{timestamp}"
         updated = append_fill(
             updated,

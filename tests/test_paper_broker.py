@@ -81,12 +81,36 @@ class PaperBrokerTests(unittest.TestCase):
         )
         self.assertEqual(len(repeated["events"]), 2)
 
+    def test_multiple_orders_same_candle_update_current_document(self):
+        document = order(account(), order_id="first", quantity="0.5")
+        document = order(document, order_id="second", quantity="0.5")
+        processed = paper_broker.process_candle(document, config(), symbol="BTCUSDT", candle=candle())
+        self.assertEqual([item["status"] for item in processed["orders"]], ["filled", "filled"])
+        self.assertEqual(len(processed["events"]), 3)
+
     def test_untouched_limit_remains_open(self):
         document = order(account(), limit_price="9000")
         processed = paper_broker.process_candle(
             document, config(), symbol="BTCUSDT", candle=candle(low="9500")
         )
         self.assertEqual(processed["orders"][0]["status"], "open")
+        self.assertEqual(len(processed["events"]), 1)
+
+    def test_candle_at_or_before_order_creation_cannot_fill(self):
+        document = order(account())
+        processed = paper_broker.process_candle(
+            document, config(), symbol="BTCUSDT",
+            candle=candle(timestamp="2026-12-06T10:00:00+00:00"),
+        )
+        self.assertEqual(processed["orders"][0]["status"], "open")
+
+    def test_buy_stop_gap_cannot_spend_reserved_cash_of_another_order(self):
+        document = order(account(), order_id="other", quantity="8", limit_price="10000")
+        document = order(document, order_id="stop", order_type="stop", limit_price=None,
+                         stop_price="10000", quantity="1")
+        processed = paper_broker.process_candle(document, config(), symbol="BTCUSDT",
+            candle=candle(open="20000", high="20100", low="19900", close="20050"))
+        self.assertEqual(processed["orders"][1]["status"], "rejected")
         self.assertEqual(len(processed["events"]), 1)
 
     def test_market_buy_applies_adverse_slippage_and_fee(self):

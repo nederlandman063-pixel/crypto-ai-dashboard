@@ -667,6 +667,11 @@ def run_pipeline(
 ) -> dict[str, Any]:
     reports_document = load_json(reports_path)
     state = load_json(state_path)
+    timestamp = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
+    existing = next((item for item in reports_document.get("reports", [])
+                     if isinstance(item, dict) and item.get("date") == timestamp.date().isoformat()), None)
+    if existing is not None:
+        return {**existing, "_already_exists": True}
     previous = latest_report(reports_document)
     day = next_day(reports_document)
     initial_capital = reports_document.get("initial_capital_usd")
@@ -694,7 +699,6 @@ def run_pipeline(
         state=state,
     )
 
-    timestamp = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
     report = {
         "day": day,
         "date": timestamp.date().isoformat(),
@@ -740,7 +744,8 @@ def main() -> int:
         report = run_pipeline(reports_path=args.reports, state_path=args.state)
     except PipelineError as exc:
         raise SystemExit(f"Pipeline failed: {exc}") from exc
-    print(f"Created Day {report['day']} report for {report['date']}")
+    action = "Skipped existing" if report.get("_already_exists") else "Created"
+    print(f"{action} Day {report['day']} report for {report['date']}")
     return 0
 
 

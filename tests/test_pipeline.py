@@ -5,7 +5,7 @@ import shutil
 import sys
 import tempfile
 import unittest
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
@@ -373,7 +373,8 @@ class PipelineTests(unittest.TestCase):
                     state_path=state_path,
                     snapshot_fetcher=lambda: self.snapshot,
                     report_generator=invalid_generator,
-                    now=datetime(2026, 10, 24, tzinfo=timezone.utc),
+                    now=datetime.fromisoformat(max(item["date"] for item in self.document["reports"]))
+                        .replace(tzinfo=timezone.utc) + timedelta(days=1),
                 )
             self.assertEqual(len(calls), cron_pipeline.MAX_REPORT_ATTEMPTS)
             self.assertEqual(reports_path.read_bytes(), reports_before)
@@ -392,7 +393,8 @@ class PipelineTests(unittest.TestCase):
                 state_path=state_path,
                 snapshot_fetcher=lambda: self.snapshot,
                 report_generator=lambda prompt: self.conforming_report,
-                now=datetime(2026, 10, 24, tzinfo=timezone.utc),
+                now=datetime.fromisoformat(max(item["date"] for item in self.document["reports"]))
+                    .replace(tzinfo=timezone.utc) + timedelta(days=1),
             )
             saved_reports = json.loads(reports_path.read_text(encoding="utf-8"))
             saved_state = json.loads(state_path.read_text(encoding="utf-8"))
@@ -407,6 +409,27 @@ class PipelineTests(unittest.TestCase):
             self.assertFalse(saved_state["execution"]["orders_executed_by_pipeline"])
             self.assertTrue(all(order["status"] == "pending" for order in saved_state["orders"]))
         self.assertEqual((ROOT / "data" / "reports.json").read_bytes(), canonical_before)
+
+    def test_repeated_utc_date_skips_model_and_does_not_write(self):
+        with tempfile.TemporaryDirectory() as temp:
+            reports_path = Path(temp) / "reports.json"
+            state_path = Path(temp) / "state.json"
+            shutil.copy2(ROOT / "data" / "reports.json", reports_path)
+            shutil.copy2(ROOT / "data" / "state.json", state_path)
+            reports_before = reports_path.read_bytes()
+            state_before = state_path.read_bytes()
+            existing_date = max(item["date"] for item in self.document["reports"])
+            report = cron_pipeline.run_pipeline(
+                reports_path=reports_path,
+                state_path=state_path,
+                snapshot_fetcher=lambda: self.fail("duplicate market fetch"),
+                report_generator=lambda _: self.fail("duplicate model call"),
+                now=datetime.fromisoformat(existing_date).replace(tzinfo=timezone.utc),
+            )
+            self.assertTrue(report["_already_exists"])
+            self.assertEqual(report["date"], existing_date)
+            self.assertEqual(reports_path.read_bytes(), reports_before)
+            self.assertEqual(state_path.read_bytes(), state_before)
 
 
 if __name__ == "__main__":

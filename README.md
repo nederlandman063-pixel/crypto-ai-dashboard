@@ -17,6 +17,7 @@ accounting core, risk controls, and paper execution engine are implemented and t
 - `scripts/market_data.py` — unauthenticated public market-data client
 - `scripts/cron_pipeline.py` — accounting, Gemini analysis, and atomic persistence
 - `scripts/paper_trading.py` — deterministic paper-account accounting core
+- `scripts/paper_broker.py` — isolated virtual Spot order lifecycle and candle execution
 - `scripts/prepare_public.py` — validates/copies source JSON into `public/data`
 - `public/index.html` — static Tailwind/Three.js/marked SPA
 - `.github/workflows/daily_cron.yml` — daily analysis and GitHub Pages workflow
@@ -56,7 +57,7 @@ The command is path-safe when invoked from the repository root or the `scripts/`
 
 The Gemini client explicitly uses the `v1beta` API because the report depends on system instructions. This avoids SDK-default changes silently routing the request through an incompatible stable endpoint.
 
-The paper account is currently in `shadow` mode. Its initial `100,000 USDT` balance is entirely virtual, it is stored separately from the historical tracked portfolio, and it is not yet connected to the daily workflow. The accounting core can replay deposits and virtual fills, rejects negative balances and duplicate fill identifiers, and calculates fee-aware average cost, realized/unrealized PnL, turnover, and NAV with decimal arithmetic.
+The paper account is currently in `shadow` mode. Its initial `100,000 USDT` balance is entirely virtual, it is stored separately from the historical tracked portfolio, and it is not yet connected to the daily workflow. The accounting core can replay deposits and virtual fills, rejects negative balances and duplicate fill identifiers, and calculates fee-aware average cost, realized/unrealized PnL, turnover, and NAV with decimal arithmetic. The virtual broker supports market, limit, stop, and take-profit order lifecycles, reserves paper funds or assets, applies configured fees and adverse slippage, and deterministically evaluates fills against supplied OHLC candles.
 
 Gemini is instructed to write every new report in Russian with a detailed retrospective, derivatives and sentiment interpretation, an eight-asset table, three conditional model-balance scenarios, a non-executing daily decision, and an exact portfolio summary. Russian headings, minimum Cyrillic depth, required phrases, and snapshot-backed numeric values are validated before a report can be persisted or published. Missing liquidation, open-interest, macro, or on-chain inputs must be disclosed rather than invented. Existing historical reports remain unchanged.
 

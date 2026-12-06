@@ -69,28 +69,37 @@ def propose_with_gemini(context: Mapping[str, Any], api_key: str) -> dict[str, A
 
 
 def fetch_closed_candles(symbol: str, start: datetime, end: datetime) -> list[dict[str, str]]:
-    """Fetch complete hourly Spot candles; reject gaps/oversized replay windows."""
+    """Fetch complete minute Spot candles, paging without gaps or look-ahead."""
 
     if end <= start:
         return []
     if end - start > timedelta(hours=48):
         raise PaperTradingError("Open order replay exceeds the 48-hour candle window")
-    response = requests.get(KLINES_URL, params={"symbol": symbol, "interval": "1h",
-        "startTime": int(start.timestamp() * 1000), "endTime": int(end.timestamp() * 1000),
-        "limit": 50}, timeout=(5, 20))
-    response.raise_for_status()
-    rows = response.json()
-    if not isinstance(rows, list):
-        raise PaperTradingError("Binance candle response is malformed")
+    minute_ms = 60_000
+    cursor = ((int(start.timestamp() * 1000) + minute_ms - 1) // minute_ms) * minute_ms
+    end_ms = int(end.timestamp() * 1000)
+    last_complete_open = ((end_ms + 1) // minute_ms) * minute_ms - minute_ms
     candles = []
-    for row in rows:
-        if not isinstance(row, list) or len(row) < 7:
-            raise PaperTradingError("Binance candle row is malformed")
-        close_time = datetime.fromtimestamp(int(row[6]) / 1000, timezone.utc)
-        if close_time > end:
-            continue
-        candles.append({"timestamp": datetime.fromtimestamp(int(row[0]) / 1000, timezone.utc).isoformat(),
-                        "open": row[1], "high": row[2], "low": row[3], "close": row[4]})
+    while cursor <= last_complete_open:
+        response = requests.get(KLINES_URL, params={"symbol": symbol, "interval": "1m",
+            "startTime": cursor, "endTime": end_ms, "limit": 1000}, timeout=(5, 20))
+        response.raise_for_status()
+        rows = response.json()
+        if not isinstance(rows, list) or not rows:
+            raise PaperTradingError("Binance minute candle history has a gap")
+        for row in rows:
+            if not isinstance(row, list) or len(row) < 7:
+                raise PaperTradingError("Binance candle row is malformed")
+            opened = int(row[0])
+            if opened != cursor or int(row[6]) != opened + minute_ms - 1:
+                raise PaperTradingError("Binance minute candle history is not contiguous")
+            if int(row[6]) > end_ms:
+                return candles
+            candles.append({"timestamp": datetime.fromtimestamp(opened / 1000, timezone.utc).isoformat(),
+                            "open": row[1], "high": row[2], "low": row[3], "close": row[4]})
+            cursor += minute_ms
+            if cursor > last_complete_open:
+                break
     return candles
 
 
@@ -130,8 +139,9 @@ def run_cycle(
     nav = account_view.nav
     history = updated.get("nav_history", [])
     peak = max([decimal_value(point["nav"], "nav history") for point in history] + [nav])
-    today = [point for point in history if point.get("date") == cycle_date]
-    day_start = decimal_value(today[0]["nav"], "day start") if today else nav
+    # Compare with the last recorded daily NAV. Using the freshly marked NAV
+    # here would make the daily-loss guard permanently see a zero loss.
+    day_start = decimal_value(history[-1]["nav"], "previous daily NAV") if history else nav
     context = {"date": cycle_date, "markets": market["markets"],
                "fear_greed": market.get("fear_greed"), "cash": str(account_view.cash),
                "nav": str(nav), "positions": {asset: str(p.quantity) for asset, p in account_view.positions.items()},

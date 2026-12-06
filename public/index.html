@@ -112,6 +112,11 @@
     .paper-cell strong { display: block; margin-top: .3rem; font: 700 1rem "Share Tech Mono", monospace; }
     .paper-list { margin: .9rem 0 0; padding: 0; list-style: none; color: #cbd5e1; font-size: .8rem; }
     .paper-list li { padding: .45rem 0; border-top: 1px solid rgba(148,163,184,.1); }
+    .paper-detail { margin-top: 1rem; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 1rem; }
+    .paper-detail h4 { font-size: .82rem; color: #e2e8f0; margin: 0 0 .5rem; }
+    .paper-reason { color: #cbd5e1; font-size: .82rem; line-height: 1.6; margin: .5rem 0 0; }
+    .paper-meta { color: #94a3b8; font-size: .75rem; line-height: 1.5; }
+    @media (max-width: 720px) { .paper-detail { grid-template-columns: 1fr; } }
     .dashboard-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(18rem, 1fr); gap: 1rem; margin-top: 1rem; }
     .panel { min-width: 0; border-radius: 1rem; padding: 1.25rem; }
     .panel-title { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin: 0 0 1rem; }
@@ -304,7 +309,7 @@
         </section>
 
         <section class="paper-panel glass rounded-2xl" aria-label="Виртуальный торговый счёт" data-testid="paper-panel">
-          <div class="paper-head"><div><span class="eyebrow">Отдельный виртуальный счёт</span><h3>Paper trading · реальные цены</h3></div><span id="paper-mode" class="paper-tag">PAPER</span></div>
+          <div class="paper-head"><div><span class="eyebrow">Отдельный виртуальный счёт</span><h3>Виртуальная торговля · реальные цены</h3></div><span id="paper-mode" class="paper-tag">ВИРТУАЛЬНО</span></div>
           <p class="metric-note">Виртуальные сделки и баланс. Данные обновляются ежедневным торговым циклом.</p>
           <div class="paper-grid">
             <div class="paper-cell"><span class="eyebrow">Стоимость счёта</span><strong id="paper-nav">Загрузка…</strong></div>
@@ -314,7 +319,12 @@
           </div>
           <ul id="paper-positions" class="paper-list"><li>Позиции загружаются…</li></ul>
           <div id="paper-activity" class="metric-note">История решений загружается…</div>
+          <p id="paper-reason" class="paper-reason"></p>
           <div class="chart-wrap compact" style="margin-top:1rem"><canvas id="paperNavChart" aria-label="График стоимости виртуального счёта" role="img"></canvas><div id="paper-chart-fallback" class="chart-fallback" hidden>История виртуального счёта пока не накоплена.</div></div>
+          <div class="paper-detail">
+            <div><h4>Результат стратегии</h4><div id="paper-performance" class="paper-meta">Показатели появятся после первого цикла.</div></div>
+            <div><h4>Журнал решений и заявок</h4><ul id="paper-journal" class="paper-list"><li>Записей пока нет.</li></ul></div>
+          </div>
         </section>
 
         <section class="dashboard-grid">
@@ -465,7 +475,7 @@
         const response = await fetch('./data/paper_snapshot.json?v=' + Date.now());
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         const paper = await response.json();
-        $('paper-mode').textContent = paper.mode === 'paper' ? 'PAPER · АВТО' : 'SHADOW';
+        $('paper-mode').textContent = paper.mode === 'paper' ? 'ВИРТУАЛЬНО · АВТО' : 'НАБЛЮДЕНИЕ';
         $('paper-nav').textContent = formatMoney(paper.nav);
         $('paper-cash').textContent = formatMoney(paper.cash);
         $('paper-realized').textContent = formatMoney(paper.realized_pnl);
@@ -475,10 +485,28 @@
         else paper.positions.forEach((position) => positions.append(node('li', '',
           `${position.asset}: ${decimal.format(Number(position.quantity))} · средняя ${formatMoney(position.average_cost)} · оценка ${formatMoney(position.value)}`)));
         const last = paper.decisions?.at(-1);
-        const fills = (paper.orders || []).filter((order) => order.status === 'filled').length;
+        const fills = paper.total_fills ?? (paper.orders || []).filter((order) => order.status === 'filled').length;
+        const actionName = { BUY: 'Купить', SELL: 'Продать', HOLD: 'Без сделки' };
+        const statusName = { hold: 'ожидание', approved: 'одобрено', rejected: 'отклонено', shadow_approved: 'наблюдение' };
         $('paper-activity').textContent = last
-          ? `Последнее решение ${last.cycle_date}: ${last.proposal.action} · ${last.status}. Исполненных виртуальных заявок: ${fills}.`
+          ? `Решение за ${last.cycle_date}: ${actionName[last.proposal.action] || last.proposal.action} · ${statusName[last.status] || last.status}. Исполнено виртуальных заявок: ${fills}.`
           : 'Стартовый виртуальный счёт. Первое решение появится после ежедневного цикла.';
+        $('paper-reason').textContent = last?.proposal?.reason || '';
+        const perf = paper.performance || {};
+        const percent = (value) => isFiniteNumber(value) ? formatPercent(Number(value) * 100, true) : 'пока нет данных';
+        const performanceLines = [
+          `Наблюдений: ${perf.observations ?? 0} · доходность ${percent(perf.total_return)} · BTC за тот же период ${percent(perf.btc_hold_return)} · стратегия без сделок ${percent(perf.cash_hold_return)}.`,
+          `Максимальная просадка ${percent(perf.max_drawdown)} · оборот ${formatMoney(perf.turnover_usdt)} · комиссии ${formatMoney(perf.fees_usdt)}.`,
+          `Закрытых сделок: ${perf.evaluated_exits ?? 0} · успешных ${percent(perf.win_rate)} · profit factor ${perf.profit_factor ?? 'пока нет данных'}.`,
+          (perf.observations ?? 0) < 30 ? 'Волатильность, Sharpe и Sortino появятся после 30 наблюдений.' : `Волатильность ${percent(perf.volatility_annualized)} · Sharpe ${perf.sharpe ?? 'нет данных'} · Sortino ${perf.sortino ?? 'нет данных'}.`,
+        ];
+        $('paper-performance').textContent = performanceLines.join(' ');
+        const journal = $('paper-journal'); journal.replaceChildren();
+        (paper.decisions || []).slice(-5).reverse().forEach((item) => journal.append(node('li', '',
+          `${item.cycle_date} · ${actionName[item.proposal.action] || item.proposal.action} · ${statusName[item.status] || item.status}${item.reason_codes?.length ? ` (${item.reason_codes.join(', ')})` : ''}`)));
+        (paper.orders || []).slice(-5).reverse().forEach((order) => journal.append(node('li', '',
+          `${order.symbol} · ${order.side === 'buy' ? 'покупка' : 'продажа'} ${order.quantity} · ${order.status === 'filled' ? 'исполнено' : order.status === 'open' ? 'открыта' : order.status}`)));
+        if (!journal.children.length) journal.append(node('li', '', 'Записей пока нет.'));
         const points = (paper.nav_history || []).filter((point) => isFiniteNumber(point.nav));
         const canvas = $('paperNavChart'); const fallback = $('paper-chart-fallback');
         if (!window.Chart || points.length < 2) {
@@ -488,7 +516,7 @@
           canvas.hidden = false; fallback.hidden = true;
           state.paperChart?.destroy();
           state.paperChart = new Chart(canvas, { type: 'line',
-            data: { labels: points.map((point) => point.date), datasets: [{ label: 'NAV · USDT', data: points.map((point) => Number(point.nav)), borderColor: '#6ee7b7', backgroundColor: 'rgba(52,211,153,.10)', fill: true, tension: .2 }] },
+            data: { labels: points.map((point) => point.date), datasets: [{ label: 'Виртуальный счёт · USDT', data: points.map((point) => Number(point.nav)), borderColor: '#6ee7b7', backgroundColor: 'rgba(52,211,153,.10)', fill: true, tension: .2 }, { label: 'BTC с первого дня · USDT', data: points.map((point) => isFiniteNumber(point.btc_hold_nav) ? Number(point.btc_hold_nav) : null), borderColor: '#60a5fa', borderDash: [5, 4], fill: false, tension: .2 }] },
             options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: '#cbd5e1' } } }, scales: { x: { ticks: { color: '#94a3b8' } }, y: { ticks: { color: '#94a3b8', callback: (value) => compactMoney.format(value) } } } } });
         }
       } catch (error) {

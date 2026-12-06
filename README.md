@@ -2,11 +2,10 @@
 
 A cron-driven quantitative crypto analysis pipeline and a static, responsive Three.js dashboard for GitHub Pages. The pipeline reads public Binance spot/futures data and Alternative.me's Fear & Greed index, asks Gemini for a strictly validated seven-section Russian-language investment-note analysis, revalues holdings, and atomically updates local JSON state.
 
-The software does not place, submit, cancel, or simulate exchange orders.
+The software simulates isolated Spot orders on a virtual account. It has no production trading endpoint or exchange trading credentials.
 
-The approved design for a future real-price virtual trading account is documented in
-[`PAPER_TRADING_ROADMAP.md`](PAPER_TRADING_ROADMAP.md). It remains a plan until its
-accounting core, risk controls, and paper execution engine are implemented and tested.
+The virtual-account implementation and remaining observation period are documented in
+[`PAPER_TRADING_ROADMAP.md`](PAPER_TRADING_ROADMAP.md).
 
 ## Repository layout
 
@@ -18,6 +17,9 @@ accounting core, risk controls, and paper execution engine are implemented and t
 - `scripts/cron_pipeline.py` — accounting, Gemini analysis, and atomic persistence
 - `scripts/paper_trading.py` — deterministic paper-account accounting core
 - `scripts/paper_broker.py` — isolated virtual Spot order lifecycle and candle execution
+- `scripts/paper_risk.py` — deterministic trade vetoes and portfolio limits
+- `scripts/paper_cycle.py` — daily Gemini proposal and closed-minute-candle replay
+- `scripts/paper_metrics.py` — virtual-account performance and BTC benchmark
 - `scripts/prepare_public.py` — validates/copies source JSON into `public/data`
 - `public/index.html` — static Tailwind/Three.js/marked SPA
 - `.github/workflows/daily_cron.yml` — daily analysis and GitHub Pages workflow
@@ -57,7 +59,7 @@ The command is path-safe when invoked from the repository root or the `scripts/`
 
 The Gemini client explicitly uses the `v1beta` API because the report depends on system instructions. This avoids SDK-default changes silently routing the request through an incompatible stable endpoint.
 
-The paper account starts with a virtual `100,000 USDT` balance and runs in `paper` mode after the daily Russian report. Gemini proposes at most one market trade per UTC day using the report and real market snapshot. A deterministic risk module can veto it; accepted orders are filled only from later closed Binance Spot candles. The accounting core replays immutable virtual fills and calculates fee-aware cost, PnL and NAV. A model or data failure cannot authorize a trade. The existing tracked portfolio is separate. The public dashboard displays the paper account and its ledger-derived history. Binance Testnet integration remains optional and requires separate credentials.
+The paper account starts with a virtual `100,000 USDT` balance and runs in `paper` mode after the daily Russian report. Gemini proposes at most one market trade per UTC day using the report and real market snapshot. A deterministic risk module can veto it; accepted orders are filled only from later closed Binance Spot minute candles. The accounting core replays immutable virtual fills and calculates fee-aware cost, PnL and NAV. A model or data failure cannot authorize a trade. The existing tracked portfolio is separate. The public dashboard displays the paper account, decision and order journal, BTC buy-and-hold comparison, and ledger-derived performance. The 30-day strategy evaluation began on 6 December 2026. Binance Testnet integration remains optional and requires separate credentials.
 
 Gemini is instructed to write every new report in Russian with a detailed retrospective, derivatives and sentiment interpretation, an eight-asset table, three conditional model-balance scenarios, a non-executing daily decision, and an exact portfolio summary. Russian headings, minimum Cyrillic depth, required phrases, and snapshot-backed numeric values are validated before a report can be persisted or published. Missing liquidation, open-interest, macro, or on-chain inputs must be disclosed rather than invented. Existing historical reports remain unchanged.
 
@@ -79,6 +81,7 @@ python -m compileall -q scripts tests
 python -m unittest discover -s tests -v
 python -m json.tool data/reports.json >/dev/null
 python -m json.tool data/state.json >/dev/null
+python -m json.tool data/paper_account.json >/dev/null
 ```
 
 The test suite uses deterministic HTTP/Gemini doubles and runs the next-day pipeline in a temporary directory. It covers all seven exact headings, snapshot-backed table/funding and portfolio values, bounded repair, rejection of the legacy Day 36 shape, and failure before persistence. It never calls Gemini or modifies canonical report data.
@@ -90,10 +93,10 @@ The test suite uses deterministic HTTP/Gemini doubles and runs the next-day pipe
 3. In **Settings → Pages**, select **GitHub Actions** as the source.
 4. Run **Actions → Daily crypto analysis and Pages → Run workflow** once, or wait for the `0 10 * * *` UTC schedule.
 
-The workflow serializes runs, commits only `data/reports.json` and `data/state.json` as `github-actions[bot]`, rebases/retries pushes, copies data into the Pages artifact, and deploys `public/`. The local implementation does not deploy anything by itself.
+The workflow serializes runs, commits only `data/reports.json`, `data/state.json`, and `data/paper_account.json` as `github-actions[bot]`, rebases/retries pushes, copies data into the Pages artifact, and deploys `public/`.
 
 For an initial Pages-only publication before the Gemini secret is available, manually run the workflow with `deploy_only` enabled. That mode deploys the current canonical report archive without generating or labeling a new AI report; scheduled runs and normal manual runs always execute the full analysis pipeline.
 
 ## Disclaimer
 
-This project is an educational research interface, not financial advice or an execution system. Public endpoints may be delayed, unavailable, or regionally blocked. AI analysis may be wrong. Independently verify data and consult a qualified professional before making financial decisions.
+This project is an educational research interface with virtual order execution, not financial advice or a real-money trading system. Public endpoints may be delayed, unavailable, or regionally blocked. AI analysis may be wrong. Independently verify data and consult a qualified professional before making financial decisions.

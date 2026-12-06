@@ -82,6 +82,7 @@
     .status-beacon { width: .55rem; height: .55rem; border-radius: 999px; background: #fbbf24; box-shadow: 0 0 10px currentColor; }
     .status-beacon.online { color: var(--green); background: var(--green); }
     .status-beacon.error { color: #fb7185; background: #fb7185; }
+    .retry-button { margin-top: .25rem; padding: .25rem .55rem; border: 1px solid rgba(0,243,255,.42); border-radius: .35rem; background: rgba(8,145,178,.14); color: var(--cyan); font: .72rem "Share Tech Mono", monospace; }
     .nav-group { display: flex; gap: .4rem; padding: .35rem; border: 1px solid rgba(0,243,255,.16); border-radius: .8rem; background: rgba(3,7,18,.72); }
     .nav-button { border: 1px solid transparent; border-radius: .6rem; padding: .58rem .85rem; color: #94a3b8; background: transparent; font: .82rem "Share Tech Mono", monospace; white-space: nowrap; }
     .nav-button[aria-selected="true"] { color: var(--cyan); border-color: rgba(0,243,255,.42); background: rgba(8,145,178,.12); box-shadow: 0 0 14px rgba(0,243,255,.16); }
@@ -272,6 +273,7 @@
           <div>
             <div class="flex items-center gap-2 flex-wrap"><strong class="text-xl">NEXUS<span class="neon">_TRADER</span></strong><span id="hud-cycle" class="mono text-xs text-purple-300">CYCLE —</span></div>
             <div id="data-status" class="mono text-xs text-slate-400" role="status" aria-live="polite">Синхронизация данных…</div>
+            <button id="retry-reports" class="retry-button" type="button" hidden>Повторить загрузку</button>
           </div>
         </div>
         <nav class="nav-group" role="tablist" aria-label="Разделы панели" data-testid="primary-nav">
@@ -279,9 +281,9 @@
           <button id="nav-btn-analytics" class="nav-button" type="button" role="tab" aria-selected="false" aria-controls="view-analytics">Аналитика и Архив</button>
         </nav>
         <div class="ticker mono" aria-label="Краткая сводка">
-          <div><span class="eyebrow block">Портфель</span><strong id="ticker-portfolio">Нет данных</strong></div>
-          <div><span class="eyebrow block">PnL</span><strong id="ticker-pnl">Нет данных</strong></div>
-          <div><span class="eyebrow block">USDT</span><strong id="ticker-cash">Нет данных</strong></div>
+          <div><span class="eyebrow block">Портфель</span><strong id="ticker-portfolio">Загрузка…</strong></div>
+          <div><span class="eyebrow block">PnL</span><strong id="ticker-pnl">Загрузка…</strong></div>
+          <div><span class="eyebrow block">USDT</span><strong id="ticker-cash">Загрузка…</strong></div>
         </div>
       </div>
     </header>
@@ -300,12 +302,12 @@
         </section>
 
         <section class="metrics" aria-label="Ключевые показатели" data-testid="kpi-grid">
-          <article class="metric glass-card"><div class="eyebrow">Стартовый капитал</div><div id="metric-initial-val" class="metric-value">Нет данных</div><div class="metric-note">База из reports.json</div></article>
-          <article class="metric glass-card"><div class="eyebrow">Текущий баланс</div><div id="metric-portfolio-val" class="metric-value neon">Нет данных</div><div id="report-date" class="metric-note">Дата недоступна</div></article>
-          <article class="metric glass-card"><div class="eyebrow">Доходность / PnL</div><div id="metric-pnl-val" class="metric-value">Нет данных</div><div id="pnl-percent" class="metric-note">Недоступно</div></article>
-          <article class="metric glass-card"><div class="eyebrow">Кэш-подушка</div><div id="metric-cash-val" class="metric-value">Нет данных</div><div class="metric-note"><span id="cash-ratio">Недоступно</span> · лимиты <span id="reserved-for-limits-usd">Недоступно</span></div></article>
-          <article class="metric glass-card"><div class="eyebrow">Fear & Greed</div><div id="metric-fng-val" class="metric-value">Нет данных</div><div class="metric-note">0 страх · 100 жадность</div></article>
-          <article class="metric glass-card"><div class="eyebrow">BTC доминирование</div><div id="btc-dominance" class="metric-value">Нет данных</div><div class="metric-note">Цикл <span id="current-day">—</span></div></article>
+          <article class="metric glass-card"><div class="eyebrow">Стартовый капитал</div><div id="metric-initial-val" class="metric-value">Загрузка…</div><div class="metric-note">База из reports.json</div></article>
+          <article class="metric glass-card"><div class="eyebrow">Текущий баланс</div><div id="metric-portfolio-val" class="metric-value neon">Загрузка…</div><div id="report-date" class="metric-note">Загрузка даты…</div></article>
+          <article class="metric glass-card"><div class="eyebrow">Доходность / PnL</div><div id="metric-pnl-val" class="metric-value">Загрузка…</div><div id="pnl-percent" class="metric-note">Загрузка…</div></article>
+          <article class="metric glass-card"><div class="eyebrow">Кэш-подушка</div><div id="metric-cash-val" class="metric-value">Загрузка…</div><div class="metric-note"><span id="cash-ratio">Загрузка…</span> · лимиты <span id="reserved-for-limits-usd">Загрузка…</span></div></article>
+          <article class="metric glass-card"><div class="eyebrow">Fear & Greed</div><div id="metric-fng-val" class="metric-value">Загрузка…</div><div class="metric-note">0 страх · 100 жадность</div></article>
+          <article class="metric glass-card"><div class="eyebrow">BTC доминирование</div><div id="btc-dominance" class="metric-value">Загрузка…</div><div class="metric-note">Цикл <span id="current-day">—</span></div></article>
         </section>
 
         <section class="paper-panel glass rounded-2xl" aria-label="Виртуальный торговый счёт" data-testid="paper-panel">
@@ -342,12 +344,12 @@
         <section class="lower-grid">
           <article id="holdings-panel" class="panel glass" data-testid="holdings-panel">
             <div class="panel-title"><h3>Активы отслеживаемого портфеля</h3><span id="holdings-count" class="eyebrow">0 позиций</span></div>
-            <div id="holdings-list" class="stack"><p class="empty">Нет данных</p></div>
+            <div id="holdings-list" class="stack"><p class="empty">Загрузка активов…</p></div>
           </article>
           <article id="derivatives-panel" class="panel glass" data-testid="derivatives-panel">
             <div class="panel-title"><h3>Пульс деривативов</h3><span class="eyebrow">Binance funding</span></div>
-            <div id="funding-list" class="funding-grid"><p class="empty">Нет данных</p></div>
-            <div id="liquidation-summary" class="notice" aria-live="polite"><strong class="mono text-fuchsia-300">Ликвидации:</strong> Недоступно — данные не поступают в текущий конвейер.</div>
+            <div id="funding-list" class="funding-grid"><p class="empty">Загрузка данных…</p></div>
+            <div id="liquidation-summary" class="notice" aria-live="polite"><strong class="mono text-fuchsia-300">Ликвидации:</strong> Загрузка отчёта…</div>
             <div class="notice"><strong class="mono text-cyan-300">Контекст модели:</strong> отслеживаемый портфель показан отдельно от аналитической модели «1 BTC + $20k». Триггеры в отчетах не означают исполнение ордеров.</div>
             <div class="meta-row"><span id="snapshot-source">Источник: data/reports.json</span><span id="last-updated">Обновление: недоступно</span></div>
           </article>
@@ -372,7 +374,7 @@
                 <h2 id="report-title">Загрузка аналитики…</h2>
                 <p class="report-deck">Ежедневная инвестиционная записка: рыночный режим, структура риска, сценарии и решения для отслеживаемого портфеля.</p>
               </div>
-              <div class="report-metric"><span class="eyebrow block">Оценка счета</span><strong id="report-balance" class="mono neon">Нет данных</strong><span id="report-pnl" class="mono text-xs block mt-1">Недоступно</span></div>
+              <div class="report-metric"><span class="eyebrow block">Оценка счета</span><strong id="report-balance" class="mono neon">Загрузка…</strong><span id="report-pnl" class="mono text-xs block mt-1">Загрузка…</span></div>
             </header>
             <section class="report-brief" data-testid="report-brief" aria-labelledby="brief-title">
               <div class="brief-heading"><div><div class="eyebrow">Executive brief</div><h3 id="brief-title">Ключевые выводы дня</h3></div><p>Автоматически рассчитано из выбранного снимка</p></div>
@@ -826,6 +828,14 @@
 
     function renderError(message) {
       setStatus(`Данные недоступны · ${message}`, 'error');
+      $('retry-reports').hidden = false;
+      for (const id of ['ticker-portfolio', 'ticker-pnl', 'ticker-cash', 'metric-initial-val', 'metric-portfolio-val', 'metric-pnl-val', 'metric-cash-val', 'metric-fng-val', 'btc-dominance', 'report-balance']) $(id).textContent = 'Ошибка загрузки';
+      for (const id of ['pnl-percent', 'cash-ratio', 'reserved-for-limits-usd', 'report-pnl']) $(id).textContent = '—';
+      $('report-date').textContent = 'Дата неизвестна';
+      $('current-day').textContent = '—';
+      $('holdings-list').replaceChildren(node('p', 'empty', 'Активы не загрузились.'));
+      $('funding-list').replaceChildren(node('p', 'empty', 'Данные не загрузились.'));
+      $('liquidation-summary').textContent = 'Данные отчёта не загрузились.';
       $('hero-badge').textContent = 'КАНАЛ ДАННЫХ НЕДОСТУПЕН';
       $('hero-title').textContent = 'Не удалось загрузить канонический архив';
       $('hero-copy').textContent = 'Проверьте доступность data/reports.json и повторите загрузку страницы.';
@@ -836,11 +846,30 @@
       $('allocation-chart-fallback').textContent = 'Аллокации недоступны.';
     }
 
+    async function fetchReportArchive() {
+      let lastError;
+      for (let attempt = 0; attempt < 2; attempt++) {
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 15000);
+        try {
+          const response = await fetch('./data/reports.json', { cache: 'no-cache', signal: controller.signal });
+          if (!response.ok) throw new Error(`HTTP ${response.status}`);
+          return await response.json();
+        } catch (error) {
+          lastError = error;
+        } finally {
+          clearTimeout(timeout);
+        }
+        if (attempt === 0) await new Promise((resolve) => setTimeout(resolve, 500));
+      }
+      throw lastError;
+    }
+
     async function loadReports() {
+      $('retry-reports').hidden = true;
+      setStatus('Загрузка аналитических данных…');
       try {
-        const response = await fetch('./data/reports.json?v=' + Date.now());
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        const documentData = await response.json();
+        const documentData = await fetchReportArchive();
         if (!Array.isArray(documentData.reports) || documentData.reports.length === 0) throw new Error('архив пуст');
         state.initialCapital = isFiniteNumber(documentData.initial_capital_usd) ? Number(documentData.initial_capital_usd) : null;
         state.reports = documentData.reports.filter((item) => item && typeof item === 'object').sort((a, b) => Number(b.day ?? -Infinity) - Number(a.day ?? -Infinity));
@@ -889,6 +918,7 @@
     $('hero-cta').addEventListener('click', () => switchView('analytics', true));
     $('back-dashboard').addEventListener('click', () => switchView('dashboard'));
     $('archive-search').addEventListener('input', filterArchive);
+    $('retry-reports').addEventListener('click', loadReports);
     document.addEventListener('visibilitychange', () => {
       const paused = document.hidden;
       if (state.performanceChart) { state.performanceChart.options.animation = false; paused ? state.performanceChart.stop() : state.performanceChart.resize(); }

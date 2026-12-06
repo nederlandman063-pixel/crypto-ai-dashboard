@@ -41,7 +41,8 @@ class FrontendContractTests(unittest.TestCase):
             "cdn.tailwindcss.com",
         ):
             self.assertIn(asset, HTML)
-        self.assertIn("fetch('./data/reports.json?v=' + Date.now())", HTML)
+        self.assertIn("fetch('./data/reports.json', { cache: 'no-cache'", HTML)
+        self.assertIn('id="retry-reports"', HTML)
         for element_id in (
             "metric-portfolio-val",
             "metric-pnl-val",
@@ -122,7 +123,7 @@ class FrontendContractTests(unittest.TestCase):
         self.assertIn('id="liquidation-summary"', HTML)
         self.assertIn("liquidations_24h", HTML)
         self.assertIn("сумма — нижняя оценка", HTML)
-        self.assertIn("данные не поступают", HTML)
+        self.assertIn("недоступны для выбранного отчёта", HTML)
         self.assertIn("1 BTC + $20k", HTML)
         self.assertIn("Триггеры в отчетах не означают исполнение ордеров", HTML)
 
